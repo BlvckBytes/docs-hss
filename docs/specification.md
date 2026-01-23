@@ -30,12 +30,13 @@ easier to reason about in some cases, it definitely decreases readability.
 Since all keys and all leaf-node values are strings, there is absolutely no need to quote
 or escape, which highly increases readability and user-friendliness. In total, there are three types of strings, as follows.
 
-Those used as keys, which may not contain spaces, colons or linebreaks but are not
-otherwise restricted.
+Those used as keys, which may not contain spaces, colons or linebreaks and must not start
+with a dash, as that notation is reserved for list-items; otherwise, keys are not restricted.
 
 ```
 myKey:
 another_key:
+yet-another-key:
 ```
 
 Then, there are single-line values, which cannot contain linebreaks but also are not
@@ -67,9 +68,10 @@ myList:
 ## Maps
 
 A map corresponds keys to values, where keys are always strings and values can be one of the
-following: string, map, list. Each key may only occur once, no matter its casing.
+following: string, map, list. Each key may only occur once, no matter its casing. The top level
+scope of a file is always a map itself.
 
-A map may correspond string-keys to string-values, as follows
+A map corresponds string-keys to string-values, as follows
 
 ```
 first: This is my first string.
@@ -97,30 +99,34 @@ myMap:
 ## Lists
 
 Lists represent collections of values, where each item resides on a separate line and is
-marked by a preceding dash `-`.
+marked by a preceding dash `-`. They cannot be placed directly into the top level scope of
+a file and must always be the value of either a map's key, or another list.
 
 ```
-- This is my first item.
-- This is my second item.
+myList:
+  - This is my first item.
+  - This is my second item.
 ```
 
 Next to simple strings, the value of one such list-item may also be a map, being indented
 one level deeper than the bearing dash.
 
 ```
--
-  myMap:
-    first: This is my first string.
-    second: This is my second string.
+myList:
+  -
+    myMap:
+      first: This is my first string.
+      second: This is my second string.
 ```
 
 Last but not least, a list-item may also contain yet another list, being once again indented
 one level deeper than the bearing dash.
 
 ```
--
-  - My sub-list's first item
-  - My sub-list's second item
+myList:
+  -
+    - My sub-list's first item
+    - My sub-list's second item
 ```
 
 ## Comments
