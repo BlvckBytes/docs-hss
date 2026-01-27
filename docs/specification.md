@@ -65,6 +65,16 @@ myList:
     multiple lines.
 ```
 
+When parsing multiline strings, their type will be remembered in the AST such that, even if the
+value does not contain a newline, it will be once again serialized as a multiline value, thereby
+making a parse/dump-cycle remain idempotent.
+
+Due to the already established convention of this language abstaining from interpreting data, this
+also holds true for the `\n`-sequence. When serializing from an AST-node, if it contains newlines,
+the value will automatically be elevated to a multiline string, as there is no other way of
+preserving this information. A plain, literal `\n` in a single-line string will not emit a
+linebreak character into the parsed input, by design.
+
 ## Maps
 
 A map corresponds keys to values, where keys are always strings and values can be one of the
