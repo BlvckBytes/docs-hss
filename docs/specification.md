@@ -46,12 +46,12 @@ otherwise restricted.
 myKey: my single line string-value
 ```
 
-Last but not least, there are multiline string-values, which are marked by including the
+Last but not least, there are multi-line string-values, which are marked by including the
 pipe `|` as a first character, followed by an immediate linebreak.
 All following lines which are indented one level deeper than the bearing key or dash
 will be collected into the value, including the line-separating newline-character
 itself; the indentation which is used to mark subsequent lines as still belonging to the
-multiline string are trimmed automatically.
+multi-line string are trimmed automatically.
 
 ```
 myKey: |
@@ -65,15 +65,85 @@ myList:
     multiple lines.
 ```
 
-When parsing multiline strings, their type will be remembered in the AST such that, even if the
-value does not contain a newline, it will be once again serialized as a multiline value, thereby
+When parsing multi-line strings, their type will be remembered in the AST such that, even if the
+value does not contain a newline, it will be once again serialized as a multi-line value, thereby
 making a parse/dump-cycle remain idempotent.
 
 Due to the already established convention of this language abstaining from interpreting data, this
 also holds true for the `\n`-sequence. When serializing from an AST-node, if it contains newlines,
-the value will automatically be elevated to a multiline string, as there is no other way of
+the value will automatically be elevated to a multi-line string, as there is no other way of
 preserving this information. A plain, literal `\n` in a single-line string will not emit a
 linebreak character into the parsed input, by design.
+
+### Trimming
+
+Since - by established convention - trailing spaces in a file's line are usually undesirable and
+either flagged by one's version-control or, even stricter, stripped off by one's IDE, they are
+always trimmed by the parser, without exception. In order to preserve them, simply make
+the line end in the whitespace-preserving sentinel-character: the backslash.
+
+```
+myKey: This string has trailing spaces.    \
+```
+
+If and only if a backslash is at the very end of a string, preceded by one or more whitespaces,
+the parser consumes it and does not emit it into the final string-contents. In order to keep a
+literal backslash at the very end that is also preceded by whitespace, duplicate the backslash,
+which will cause the parser to cut off the second occurrence.
+
+```
+myKey: This string has a trailing backaslash.    \\
+```
+
+All of the above also holds true for individual lines within a multi-line string.
+
+```
+myKey: |
+  This string has trailing spaces.    \
+  This string has a trailing backaslash.    \\
+```
+
+Next up, let's discuss leading spaces, as they come with more nuances.
+
+There's an inherent difference in intent between single- and multi-line strings: in the former,
+the user specifies a value right after a delimiter (be it `:` or `-`), which may or may not be
+spaced out for the purpose of increased readability; some users will put one or more spaces there,
+some won't put any - it is entirely unclear which intent they may have.
+
+Therefore, all leading spaces on single-line strings are always trimmed, without exception. In
+order to preserve them, simply make the line start with the whitespace-preserving
+sentinel-character.
+
+```
+myKey: \    This string has leading spaces.
+```
+
+Once again, if there's to be a literal backslash at the beginning of the string, followed by
+whitespace, duplicate the sentinel, which causes the parser to cut off the first occurrence:
+
+```
+myKey: \\    This string has a leading backslash.
+```
+
+On the other hand, with multi-line strings, the rule is that if a string starts with `|`, followed
+by a newline, all following lines indented one level deeper than their bearing parent are collected
+into the AST-node; here, the user has to carefully consider indentation, which captures intent.
+
+Consider the following input:
+
+```
+myKey: |
+  <my-tag>
+    <my-other-tag />
+  </my-tag>
+```
+
+The above merely represents example-code that could be written in any language. If said code is
+to be parsed by an auxiliary parser, whitespace may matter - either for the language itself, or
+for properly generated error-screens. Enforcing leading whitespace-sentinels will not just
+convolute the scene notably, but also offset lines, thereby ruining visual alignment; due to
+these insights, all leading whitespace (minus the required indentation, obviously) is
+preserved in multi-line strings.
 
 ## Maps
 
